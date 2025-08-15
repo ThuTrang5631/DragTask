@@ -7,6 +7,7 @@ interface Task {
   title: string;
   priority: string;
   completed: boolean;
+  order?: number;
 }
 
 // Interface cho Section
@@ -158,16 +159,17 @@ function App() {
   //   e.dataTransfer.effectAllowed = "move";
   // };
 
+  // improve lưu hết 3 thông tin khi gọi hàm
   const handleDragStart = (
-    e: React.DragEvent<HTMLDivElement>,
+    _e: React.DragEvent<HTMLDivElement>,
     task: Task,
     sectionId: string
   ) => {
     // tìm section đang bắt đầu kéo
     const sourceSection = data.find((section) => section.id === sectionId);
     // tìm đúng index của task đang kéo
-    const sourceIndex = sourceSection?.tasks.findIndex((t) => t.id === task.id);
-    console.log("sourceIndex", sourceIndex);
+    const sourceIndex =
+      sourceSection?.tasks.findIndex((t) => t.id === task.id) ?? -1;
 
     setDraggedTask({
       task,
@@ -183,19 +185,13 @@ function App() {
     e.dataTransfer.dropEffect = "move";
   };
 
-  // const handleDrop = (
-  //   e: React.DragEvent<HTMLDivElement>,
-  //   targetSectionId: string,
-  //   targetIndex?: number
-  // ) => {
-  //   e.preventDefault();
-
+  // const handleDrop = (targetSectionId: string, targetTaskIndex?: number) => {
   //   if (!draggedTask) return;
 
   //   const { task, sourceSection, sourceIndex } = draggedTask;
 
   //   // Nếu thả vào cùng vị trí ban đầu thì không làm gì
-  //   if (sourceSection === targetSectionId && sourceIndex === targetIndex) {
+  //   if (sourceSection === targetSectionId && sourceIndex === targetTaskIndex) {
   //     setDraggedTask(null);
   //     return;
   //   }
@@ -203,46 +199,78 @@ function App() {
   //   setData((prevData) => {
   //     const newData = [...prevData];
 
-  //     // Tìm section nguồn và đích
   //     const sourceSectionIndex = newData.findIndex(
   //       (section) => section.id === sourceSection
   //     );
+
   //     const targetSectionIndex = newData.findIndex(
   //       (section) => section.id === targetSectionId
   //     );
 
-  //     // Xóa task từ section nguồn
-  //     const newSourceTasks = [...newData[sourceSectionIndex].tasks];
-  //     newSourceTasks.splice(sourceIndex, 1);
+  //     if (sourceSection === targetSectionId) {
+  //       // Reorder trong cùng section
+  //       const newTasks = [...newData[sourceSectionIndex].tasks];
+  //       const draggedTaskItem = newTasks[sourceIndex];
 
-  //     // Cập nhật lại order cho section nguồn
-  //     newSourceTasks.forEach((task, index) => {
-  //       task.id = index + 1;
-  //     });
+  //       // Xóa task từ vị trí cũ
+  //       newTasks.splice(sourceIndex, 1);
 
-  //     newData[sourceSectionIndex] = {
-  //       ...newData[sourceSectionIndex],
-  //       tasks: newSourceTasks,
-  //     };
+  //       // Tính toán vị trí insert
+  //       let insertIndex =
+  //         targetTaskIndex !== undefined ? targetTaskIndex : newTasks.length;
 
-  //     // Thêm task vào section đích
-  //     const newTargetTasks = [...newData[targetSectionIndex].tasks];
-  //     const insertIndex =
-  //       targetIndex !== undefined ? targetIndex : newTargetTasks.length;
+  //       // Điều chỉnh insertIndex nếu kéo từ trước đến sau trong cùng section
+  //       if (targetTaskIndex !== undefined && sourceIndex < targetTaskIndex) {
+  //         insertIndex = targetTaskIndex - 1;
+  //       }
 
-  //     // Tạo task mới với id mới
-  //     const newTask = { ...task };
-  //     newTargetTasks.splice(insertIndex, 0, newTask);
+  //       // Thêm vào vị trí mới
+  //       newTasks.splice(insertIndex, 0, draggedTaskItem);
 
-  //     // Cập nhật lại order cho section đích
-  //     newTargetTasks.forEach((task, index) => {
-  //       task.id = index + 1;
-  //     });
+  //       // Cập nhật lại ID
+  //       newTasks.forEach((task, index) => {
+  //         task.id = index + 1;
+  //       });
 
-  //     newData[targetSectionIndex] = {
-  //       ...newData[targetSectionIndex],
-  //       tasks: newTargetTasks,
-  //     };
+  //       newData[sourceSectionIndex] = {
+  //         ...newData[sourceSectionIndex],
+  //         tasks: newTasks,
+  //       };
+  //     } else {
+  //       // Di chuyển giữa các section khác nhau
+  //       // Xóa task từ section nguồn
+  //       const newSourceTasks = [...newData[sourceSectionIndex].tasks];
+  //       newSourceTasks.splice(sourceIndex, 1);
+
+  //       // Cập nhật lại ID cho section nguồn
+  //       newSourceTasks.forEach((task, index) => {
+  //         task.id = index + 1;
+  //       });
+
+  //       newData[sourceSectionIndex] = {
+  //         ...newData[sourceSectionIndex],
+  //         tasks: newSourceTasks,
+  //       };
+
+  //       // Thêm task vào section đích
+  //       const newTargetTasks = [...newData[targetSectionIndex].tasks];
+  //       const newTask = { ...task };
+  //       const insertIndex =
+  //         targetTaskIndex !== undefined
+  //           ? targetTaskIndex
+  //           : newTargetTasks.length;
+  //       newTargetTasks.splice(insertIndex, 0, newTask);
+
+  //       // Cập nhật lại ID cho section đích
+  //       newTargetTasks.forEach((task, index) => {
+  //         task.id = index + 1;
+  //       });
+
+  //       newData[targetSectionIndex] = {
+  //         ...newData[targetSectionIndex],
+  //         tasks: newTargetTasks,
+  //       };
+  //     }
 
   //     return newData;
   //   });
@@ -250,72 +278,65 @@ function App() {
   //   setDraggedTask(null);
   // };
 
-  // const handleTaskDrop = (
-  //   e: React.DragEvent<HTMLDivElement>,
-  //   targetSectionId: string,
-  //   targetTaskIndex: number
-  // ) => {
-  //   e.stopPropagation();
-  //   handleDrop(e, targetSectionId, targetTaskIndex);
-  // };
-
-  const handleDrop = (
+  const handleDropTask = (
     e: React.DragEvent<HTMLDivElement>,
-    targetSectionId: string,
-    targetTaskIndex: number
+    taskIndex: number,
+    targetSectionId: string
   ) => {
-    console.log("drop task");
     e.preventDefault();
 
     if (!draggedTask) return;
 
     const { task, sourceSection, sourceIndex } = draggedTask;
-
-    if (sourceSection === targetSectionId && sourceIndex === targetTaskIndex) {
+    console.log(
+      "task",
+      task,
+      "sourceSection",
+      sourceSection,
+      "sourceIndex",
+      sourceIndex
+    );
+    // TH: kéo task trong cùng section và source kéo về đúng vị trí
+    if (sourceSection === targetSectionId && sourceIndex === taskIndex) {
       setDraggedTask(null);
       return;
     }
 
-    setData((prevData) => {
-      const newData = [...prevData];
-      // tim section nguon -> da co draggedTask luu roi sao lai find??
-      const sourceSectionIndex = newData.findIndex(
-        (section) => section.id === sourceSection
-      );
+    const newData = [...data];
+    console.log("newTasks", newData);
 
-      const targetSectionIndex = newData.findIndex(
-        (section) => section.id === targetSectionId
-      );
+    // TH: kéo task trong cùng 1 section
 
-      const newSourceTasks = [...newData[sourceSectionIndex].tasks];
-      newSourceTasks.splice(sourceIndex, 1);
+    if (sourceSection === targetSectionId) {
+      console.log("cùng 1 section");
 
-      newSourceTasks.forEach((task, index) => {
-        task.id = index + 1;
+      const sectionIndex = newData.findIndex((s) => s.id === sourceSection);
+      console.log("sectionIndex", sectionIndex);
+
+      const sectionTasks = [...newData[sectionIndex].tasks];
+      console.log("sectionTasks", sectionTasks);
+
+      // Thực hiện hoán đổi vị trí giữa 2 task
+      const targetTask = sectionTasks[taskIndex];
+
+      // Hoán đổi vị trí
+      sectionTasks[sourceIndex] = targetTask;
+      sectionTasks[taskIndex] = task;
+
+      console.log("sectionTasks after swap", sectionTasks);
+
+      // Cập nhật lại ID cho tasks trong section
+      newData[sectionIndex].tasks = sectionTasks.map((task, index) => {
+        return {
+          ...task,
+          id: index + 1,
+        };
       });
+    }
 
-      newData[sourceSectionIndex] = {
-        ...newData[sourceSectionIndex],
-        tasks: newSourceTasks,
-      };
-
-      // Xu ly cho section dich
-
-      const newTargetTasks = [...newData[targetSectionIndex]?.tasks];
-      const insertIndex =
-        targetTaskIndex !== undefined ? targetTaskIndex : newTargetTasks.length;
-
-      const newTask = { ...task };
-      newTargetTasks.splice(insertIndex, 0, newTask);
-
-      newData[targetSectionIndex] = {
-        ...newData[targetSectionIndex],
-        tasks: newTargetTasks,
-      };
-
-      return newData;
-    });
+    setData(newData);
   };
+
   return (
     <div className="grid grid-cols-2 gap-6 p-6">
       {data?.map((item) => {
@@ -323,8 +344,8 @@ function App() {
           <div
             className={`bg-white border-1 rounded-lg shadow-lg overflow-hidden p-6 ${item?.className}`}
             key={item?.title}
-            onDragOver={handleDragOver}
-            onDrop={(e) => handleDrop(e, item.id)}
+            // onDragOver={handleDragOver}
+            // onDrop={(e) => handleDropOnSection(e, item.id)}
           >
             <h3 className="text-xl font-bold mb-4 text-gray-800">
               {item?.title}
@@ -332,23 +353,28 @@ function App() {
             {item?.tasks?.map((task, taskIndex) => {
               return (
                 <div key={`${item.id}-${task.id}`}>
+                  {/* Drop zone trước task */}
+                  {/* <div
+                    className="h-2 transition-all duration-200 hover:bg-blue-100 rounded opacity-0 hover:opacity-100"
+                    onDragOver={handleDragOver}
+                    onDrop={(e) => handleDropOnTask(e, item.id, taskIndex)}
+                  /> */}
                   <CardTask
                     titleCard={task?.title}
                     taskOrder={`${item?.id}${task?.id}`}
                     onDragOver={handleDragOver}
                     onDragStart={(e) => handleDragStart(e, task, item.id)}
-                    // onDrop={(e) => handleTaskDrop(e, item.id, taskIndex)}
-                    onDrop={(e) => handleDrop(e, item.id, taskIndex)}
+                    onDrop={(e) => handleDropTask(e, taskIndex, item?.id)}
                   />
-                  {/* Drop zone giữa các tasks */}
-                  {/* <div
-                    className="h-2 transition-all duration-200 hover:bg-blue-100 rounded"
-                    onDragOver={handleDragOver}
-                    onDrop={(e) => handleTaskDrop(e, item.id, taskIndex + 1)}
-                  /> */}
                 </div>
               );
             })}
+            {/* Drop zone ở cuối section */}
+            {/* <div
+              className="h-4 transition-all duration-200 hover:bg-blue-100 rounded opacity-0 hover:opacity-100 mt-2"
+              onDragOver={handleDragOver}
+              onDrop={(e) => handleDropOnTask(e, item.id, item.tasks.length)}
+            /> */}
             {/* Drop zone ở cuối section khi không có tasks
             {item.tasks.length === 0 && (
               <div
